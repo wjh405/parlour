@@ -1,0 +1,249 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>松影平安夜</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05090b; }
+  body { font-family: "Songti SC", "STSong", "Source Han Serif SC", "SimSun", serif; }
+
+  #parlour { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity 2.4s ease; }
+  body.in #parlour { opacity: 1; }
+  #veil {
+    position: fixed; inset: 0; z-index: 5; background: #0a0705;
+    display: grid; place-items: center; color: rgba(240,225,200,.5);
+    font-size: 12px; letter-spacing: .42em; transition: opacity 2s ease;
+  }
+  body.in #veil { opacity: 0; pointer-events: none; }
+  #back, #openAlbum {
+    position: fixed; z-index: 10; cursor: pointer; user-select: none;
+    font-family: inherit; font-size: 12px; letter-spacing: .26em;
+    color: rgba(246,236,221,.42); transition: color .3s, border-color .3s, background .3s;
+  }
+  #back { left: 24px; top: 22px; }
+  #back:hover { color: rgba(255,225,180,.95); }
+  #openAlbum {
+    left: 24px; bottom: 24px; padding: 10px 20px; border-radius: 999px;
+    background: rgba(20,26,22,.7); border: 1px solid rgba(200,161,92,.32);
+    backdrop-filter: blur(10px);
+  }
+  #openAlbum:hover { color: #ffe9c9; border-color: rgba(255,214,150,.8); background: rgba(40,50,42,.85); }
+
+  /* ============ 手势 ============ */
+  #handToggle {
+    position: fixed; left: 24px; bottom: 76px; z-index: 11; cursor: pointer;
+    padding: 10px 20px; border-radius: 999px; font-family: inherit;
+    font-size: 12px; letter-spacing: .26em; color: rgba(246,236,221,.42);
+    background: rgba(20,26,22,.7); border: 1px solid rgba(200,161,92,.28);
+    backdrop-filter: blur(10px); transition: all .3s;
+  }
+  #handToggle:hover { color: #ffe9c9; border-color: rgba(255,214,150,.75); }
+  #handToggle.on { color: #1a1410; background: rgba(232,185,106,.85); border-color: rgba(255,225,180,.9); }
+
+  #handPanel {
+    position: fixed; right: 26px; bottom: 26px; z-index: 42; width: 240px;
+    border-radius: 14px; overflow: hidden; background: rgba(12,18,15,.86);
+    border: 1px solid rgba(200,161,92,.26); backdrop-filter: blur(12px);
+    opacity: 0; transform: translateY(12px); pointer-events: none;
+    transition: all .45s cubic-bezier(.22,.9,.24,1);
+  }
+  #handPanel.show { opacity: 1; transform: none; pointer-events: auto; }
+  #camWrap { position: relative; }
+  #cam { width: 100%; display: block; transform: scaleX(-1); background: #000; }
+  #handCanvas { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); }
+  #hpRow { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px 4px; }
+  #hpLabel { font-size: 11px; letter-spacing: .1em; color: rgba(255,215,154,.85); }
+  #hpProg { display: block; height: 2px; margin: 0 12px 10px; background: rgba(255,255,255,.12); border-radius: 2px; }
+  #hpProg i { display: block; height: 100%; width: 0; background: linear-gradient(90deg,#e8b96a,#fff0d0); border-radius: 2px; transition: width .1s linear; }
+  /* ============ 相册 ============ */
+  #album {
+    position: fixed; inset: 0; z-index: 40; display: grid; place-items: center;
+    background: radial-gradient(70% 60% at 50% 42%, rgba(20,14,10,.82), rgba(4,6,5,.96));
+    backdrop-filter: blur(14px);
+    opacity: 0; pointer-events: none; transition: opacity .6s ease;
+  }
+  #album.show { opacity: 1; pointer-events: auto; }
+
+  .alb-close {
+    position: absolute; right: 34px; top: 28px; font-size: 15px; letter-spacing: .1em;
+    color: rgba(246,236,221,.45); cursor: pointer; transition: color .3s;
+  }
+  .alb-close:hover { color: #ffd79a; }
+
+  .alb-stage { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+
+  /* 礼盒 */
+  .gift {
+    position: relative; width: 400px; height: 430px;
+    perspective: 1200px; cursor: pointer;
+  }
+  .gift-body {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 248px;
+    border-radius: 8px;
+    background: linear-gradient(165deg, #8f2a30 0%, #6f1a22 45%, #4d1018 100%);
+    box-shadow:
+      inset 0 10px 26px rgba(0,0,0,.5),
+      inset 0 -6px 14px rgba(0,0,0,.4),
+      0 26px 60px rgba(0,0,0,.6);
+    overflow: hidden;
+  }
+  .gift-body::after {
+    content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 2px, transparent 2px 6px);
+    opacity: .5;
+  }
+  .ribbon-v {
+    position: absolute; left: 50%; bottom: 0; height: 248px; width: 42px; margin-left: -21px;
+    background: linear-gradient(90deg, #a9803c, #e8c88a 40%, #c8a15c 62%, #98702d);
+    box-shadow: 0 0 22px rgba(0,0,0,.45), inset 0 0 12px rgba(120,80,20,.4);
+    z-index: 3;
+  }
+  .ribbon-h {
+    position: absolute; left: 0; right: 0; bottom: 84px; height: 42px;
+    background: linear-gradient(180deg, #a9803c, #e8c88a 40%, #c8a15c 62%, #98702d);
+    box-shadow: 0 0 22px rgba(0,0,0,.45);
+    z-index: 3;
+  }
+  .bow {
+    position: absolute; left: 50%; bottom: 312px; width: 96px; height: 54px; margin-left: -48px;
+    z-index: 6;
+  }
+  .bow::before, .bow::after {
+    content: ""; position: absolute; top: 6px; width: 44px; height: 40px;
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    background: linear-gradient(160deg, #e8c88a, #b98e42 60%, #8a6425);
+    box-shadow: 0 4px 12px rgba(0,0,0,.5);
+  }
+  .bow::before { left: 2px; transform: rotate(-16deg); }
+  .bow::after { right: 2px; transform: rotate(16deg); }
+
+  .gift-lid {
+    position: absolute; left: -10px; right: -10px; bottom: 238px; height: 84px;
+    border-radius: 8px 8px 4px 4px;
+    background: linear-gradient(170deg, #9c2f36 0%, #7a1d26 55%, #541218 100%);
+    box-shadow: 0 14px 30px rgba(0,0,0,.55), inset 0 -3px 8px rgba(0,0,0,.4);
+    transform-origin: bottom center;
+    transform: rotateX(0deg);
+    transition: transform .95s cubic-bezier(.25,.9,.2,1.15);
+    z-index: 5;
+  }
+  .gift-lid::after {
+    content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 46px; margin-left: -23px;
+    background: linear-gradient(90deg, #a9803c, #e8c88a 40%, #c8a15c 62%, #98702d);
+  }
+  .gift.open .gift-lid { transform: rotateX(-116deg); }
+  .gift.open .bow { opacity: 0; transform: translateY(-14px); transition: all .5s ease; }
+
+  /* 照片 */
+  .photo-wrap {
+    position: absolute; left: 50%; bottom: 58px; width: 278px; margin-left: -139px;
+    opacity: 0; transform: translateY(46px) scale(.92);
+    transition: all .95s cubic-bezier(.2,.9,.2,1) .25s;
+    z-index: 7;
+  }
+  .gift.open .photo-wrap { opacity: 1; transform: none; }
+  .photo {
+    padding: 12px 12px 0;
+    background: linear-gradient(180deg, #fdf8ee, #efe6d4);
+    border-radius: 3px;
+    box-shadow: 0 24px 50px rgba(0,0,0,.65), 0 2px 0 rgba(255,255,255,.5) inset;
+  }
+  .photo img {
+    display: block; width: 100%; height: 218px; object-fit: cover;
+    background: #201814;
+  }
+
+  .cap {
+    width: 560px; text-align: center; opacity: 0; transform: translateY(10px);
+    transition: all .9s ease .58s;
+  }
+  .gift.open + .cap { opacity: 1; transform: none; }
+  .cap-text {
+    font-size: 19px; line-height: 1.9; letter-spacing: .06em; color: #f7ead4;
+    text-shadow: 0 1px 2px rgba(0,0,0,.8);
+  }
+  .cap-index {
+    margin-top: 12px; font-size: 11px; letter-spacing: .4em; color: rgba(200,161,92,.8);
+  }
+
+  /* 底部导航 */
+  .alb-nav {
+    display: flex; align-items: center; gap: 22px;
+  }
+  .alb-btn {
+    width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+    display: grid; place-items: center; font-size: 20px; line-height: 1;
+    color: rgba(246,236,221,.7); background: rgba(255,255,255,.04);
+    border: 1px solid rgba(200,161,92,.3); font-family: inherit;
+    transition: all .3s;
+  }
+  .alb-btn:hover { color: #ffd79a; border-color: rgba(255,214,150,.8); background: rgba(255,210,150,.12); }
+  .progress { position: relative; width: 260px; height: 2px; background: rgba(255,255,255,.12); border-radius: 2px; }
+  .progress i {
+    position: absolute; left: 0; top: 0; height: 100%; width: 0;
+    background: linear-gradient(90deg, #c8a15c, #ffe6b8);
+    border-radius: 2px; transition: width .5s cubic-bezier(.2,.9,.2,1);
+    box-shadow: 0 0 10px rgba(255,200,120,.7);
+  }
+  .alb-hint {
+    position: absolute; bottom: 26px; left: 0; right: 0; text-align: center;
+    font-size: 11px; letter-spacing: .22em; color: rgba(246,236,221,.26);
+  }
+
+  /* 相册堆（打开前） */
+  .alb-deck .gift { cursor: pointer; }
+  .alb-deck .hint-open {
+    margin-top: 18px; font-size: 12px; letter-spacing: .3em; color: rgba(246,236,221,.45);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<iframe id="parlour" src="build/parlour.original.html" allow="camera; microphone; autoplay" title="松影平安夜"></iframe>
+<div id="veil">推门中…</div>
+<div id="back">← 回到门外</div>
+<div id="openAlbum">礼 盒</div>
+
+<div id="album">
+  <div class="alb-close" id="albClose">关 闭 ✕</div>
+  <div class="alb-stage">
+    <div class="gift" id="gift">
+      <div class="ribbon-v"></div>
+      <div class="gift-body">
+        <div class="ribbon-h"></div>
+      </div>
+      <div class="photo-wrap">
+        <div class="photo"><img id="photoImg" alt="" /></div>
+      </div>
+      <div class="gift-lid"></div>
+      <div class="bow"></div>
+    </div>
+    <div class="cap">
+      <div class="cap-text" id="capText"></div>
+      <div class="cap-index" id="capIndex"></div>
+    </div>
+    <div class="alb-nav">
+      <button class="alb-btn" id="albPrev">‹</button>
+      <div class="progress"><i id="progBar"></i></div>
+      <button class="alb-btn" id="albNext">›</button>
+    </div>
+  </div>
+  <div class="alb-hint">捏合左右切换 · 握拳开合 · 张开手掌收起</div>
+</div>
+
+<script src="js/album.js"></script>
+<button id="handToggle">手 势</button>
+<div id="handPanel">
+  <div id="camWrap">
+    <video id="cam" playsinline muted></video>
+    <canvas id="handCanvas"></canvas>
+  </div>
+  <div id="hpRow"><span id="hpLabel">手势待机</span></div>
+  <div id="hpProg"><i></i></div>
+</div>
+<script src="js/hand.js"></script></body>
+</html>
+
+
+
